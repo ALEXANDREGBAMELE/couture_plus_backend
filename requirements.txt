@@ -1,0 +1,9 @@
+fastapi==0.111.1                 # FastAPI
+uvicorn[standard]==0.23.2        # Serveur ASGI pour lancer FastAPI
+SQLAlchemy==2.0.20               # ORM pour gérer la base PostgreSQL
+psycopg2-binary==2.9.8           # Driver PostgreSQL
+python-dotenv==1.0.0             # Pour charger les variables d'environnement depuis .env
+pydantic==2.5.1                  # Gestion des schémas et validation
+APScheduler==3.10.6              # Scheduler pour notifications / rappels
+python-multipart==0.0.6          # Pour gérer les fichiers dans FastAPI si besoin
+fastapi-utils==0.6.3             # Utilitaires supplémentaires pour FastAPI
