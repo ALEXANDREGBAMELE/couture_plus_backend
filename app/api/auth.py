@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from google.auth.exceptions import TransportError
 from google.auth.transport import requests
 from google.oauth2 import id_token
 from sqlalchemy.exc import IntegrityError
@@ -69,12 +70,20 @@ def google_login(request: GoogleRequest, db: Session = Depends(get_db)):
         raise HTTPException(503, "La connexion Google n'est pas configurée.")
     try:
         claims = id_token.verify_oauth2_token(request.id_token, requests.Request(), audience=GOOGLE_CLIENT_IDS)
+    except TransportError:
+        raise HTTPException(503, "La vérification Google est temporairement indisponible. Réessayez.")
     except ValueError:
         raise HTTPException(401, "Jeton Google invalide ou expiré.")
-    email = str(claims.get("email", "")).lower()
+    # verify_oauth2_token validates signature, expiration, issuer and audience.
+    # Keep explicit identity checks before linking/creating a local account.
+    if claims.get("iss") not in {"accounts.google.com", "https://accounts.google.com"}:
+        raise HTTPException(401, "Émetteur du jeton Google invalide.")
+    google_sub = claims.get("sub")
+    email = str(claims.get("email", "")).strip().lower()
+    if not isinstance(google_sub, str) or not google_sub:
+        raise HTTPException(401, "Identifiant Google absent du jeton.")
     if not email or claims.get("email_verified") is not True:
         raise HTTPException(401, "Google n'a pas confirmé cette adresse e-mail.")
-    google_sub = claims["sub"]
     user = db.query(User).filter(User.google_sub == google_sub).first()
     if user is None:
         user = db.query(User).filter(User.email == email).first()
