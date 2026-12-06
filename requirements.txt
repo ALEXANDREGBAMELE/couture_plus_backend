@@ -4,7 +4,7 @@ SQLAlchemy>=2.0.44,<2.1
 psycopg2-binary>=2.9.11,<3
 pydantic>=2.9,<3
 python-dotenv>=1,<2
-APScheduler>=3.10,<4
+APScheduler>=3.11,<4
 
 PyJWT>=2.10,<3
 pwdlib[argon2]>=0.2,<1
