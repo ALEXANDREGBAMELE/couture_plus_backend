@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
+import logging
+from threading import Event, Thread
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
 
@@ -11,14 +13,30 @@ from app.database import Base, engine
 from app.models import finance_transaction, order_item, support_ticket, user, workshop
 from app.scheduler.scheduler import scheduler, start_scheduler
 
+logger = logging.getLogger("uvicorn.error")
+database_ready = Event()
+
+
+def initialize_database():
+    try:
+        with engine.begin() as connection:
+            Base.metadata.create_all(bind=connection)
+            user_columns = {column["name"] for column in inspect(connection).get_columns("users")}
+            if "role" not in user_columns:
+                connection.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(32) NOT NULL DEFAULT 'user'"))
+        database_ready.set()
+        logger.info("Database initialization completed")
+    except Exception:
+        logger.exception("Database initialization failed")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    with engine.begin() as connection:
-        user_columns = {column["name"] for column in inspect(connection).get_columns("users")}
-        if "role" not in user_columns:
-            connection.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(32) NOT NULL DEFAULT 'user'"))
+    # Do not block Uvicorn from binding Render's assigned port while PostgreSQL
+    # is waking up. Render probes /ready and only routes traffic after DB setup.
+    database_ready.clear()
+    logger.info("Starting database initialization in background")
+    Thread(target=initialize_database, name="database-initialization", daemon=True).start()
     start_scheduler()
     try:
         yield
@@ -39,8 +57,24 @@ if CORS_ORIGINS:
 
 @app.get("/health")
 def health():
+    if not database_ready.is_set():
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Database initialization is not ready")
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready():
+    if not database_ready.is_set():
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Database initialization is not ready")
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+    return {"status": "ready"}
+
+
+@app.get("/live")
+def live():
     return {"status": "ok"}
 
 
