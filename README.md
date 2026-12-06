@@ -40,3 +40,16 @@ SQLite sur le téléphone reste utilisable hors ligne.
 
 La migration `migrations/001_order_sync.sql` s'applique aux bases PostgreSQL
 créées avec l'ancien schéma.
+# Administration and user support
+
+Set `SUPERADMIN_EMAILS` in the deployment environment to a comma-separated list
+of trusted account emails. Those accounts receive the `superadmin` role on their
+next successful sign-in. Never accept a role from public registration data.
+Superadmins can list accounts, change account roles, and manage support tickets
+through the `/admin` API. Keep at least one superadmin account active.
+
+Authenticated users can submit and review their own requests at
+`/support/tickets`. Ticket access is scoped to the authenticated account.
+
+The API applies the role-column upgrade at startup. Migration
+`003_roles_and_support.sql` is also provided for managed database deployments.

@@ -8,6 +8,7 @@ JWT_SECRET = os.getenv("JWT_SECRET")
 JWT_ISSUER = os.getenv("JWT_ISSUER", "atelier-plus-api")
 JWT_ACCESS_TOKEN_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_MINUTES", "10080"))
 GOOGLE_CLIENT_IDS = [value.strip() for value in os.getenv("GOOGLE_CLIENT_IDS", "").split(",") if value.strip()]
+SUPERADMIN_EMAILS = {value.strip().lower() for value in os.getenv("SUPERADMIN_EMAILS", "").split(",") if value.strip()}
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "").split(",")

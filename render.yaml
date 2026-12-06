@@ -21,6 +21,8 @@ services:
         generateValue: true
       - key: GOOGLE_CLIENT_IDS
         value: 534863342681-gj8v9bnf68irs12b4g1t463j6uvlce9m.apps.googleusercontent.com,534863342681-4pghf2qe4tpc6a8hi355ifbgvu5h2enk.apps.googleusercontent.com
+      - key: SUPERADMIN_EMAILS
+        value: ""
 
 databases:
   - name: atelier-plus-db

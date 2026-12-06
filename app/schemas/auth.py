@@ -38,6 +38,7 @@ class SubscriptionInfo(BaseModel):
 class UserResponse(BaseModel):
     id: str
     email: EmailStr
+    role: Literal["user", "superadmin"] = "user"
     workshop: WorkshopResponse | None = None
     subscription: SubscriptionInfo
 

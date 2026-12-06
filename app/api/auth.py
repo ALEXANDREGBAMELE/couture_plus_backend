@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import create_access_token, get_current_user, password_hash
-from app.config import GOOGLE_CLIENT_IDS
+from app.config import GOOGLE_CLIENT_IDS, SUPERADMIN_EMAILS
 from app.database import get_db
 from app.models.user import User
 from app.models.workshop import Workshop
@@ -16,11 +16,15 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 def response_for(user: User, db: Session) -> AuthResponse:
+    if user.email.lower() in SUPERADMIN_EMAILS and user.role != "superadmin":
+        user.role = "superadmin"
+        db.commit()
+        db.refresh(user)
     workshop = db.query(Workshop).filter(Workshop.owner_user_id == user.id).first()
     return AuthResponse(
         access_token=create_access_token(user.id),
         user=UserResponse(
-            id=str(user.id), email=user.email,
+            id=str(user.id), email=user.email, role=user.role,
             workshop=WorkshopResponse.model_validate({**workshop.__dict__, "id": str(workshop.id)}) if workshop else None,
             subscription=subscription_for(user.created_at),
         ),
@@ -96,6 +100,7 @@ def current_account(user: User = Depends(get_current_user), db: Session = Depend
     return UserResponse(
         id=str(user.id),
         email=user.email,
+        role=user.role,
         workshop=WorkshopResponse.model_validate({**workshop.__dict__, "id": str(workshop.id)}) if workshop else None,
         subscription=subscription_for(user.created_at),
     )
