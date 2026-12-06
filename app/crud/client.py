@@ -1,11 +1,12 @@
 from sqlalchemy.orm import Session
 from app.models.client import Client
 
-def create_client(db: Session, name: str, phone: str):
+def create_client(db: Session, name: str, phone: str, user_id):
 
     client = Client(
         name=name,
-        phone=phone
+        phone=phone,
+        user_id=user_id
     )
 
     db.add(client)
@@ -15,6 +16,6 @@ def create_client(db: Session, name: str, phone: str):
     return client
 
 
-def get_clients(db: Session):
+def get_clients(db: Session, user_id):
 
-    return db.query(Client).all()
+    return db.query(Client).filter(Client.user_id == user_id).all()

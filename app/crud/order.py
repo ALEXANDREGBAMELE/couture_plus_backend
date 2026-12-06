@@ -4,11 +4,12 @@ from app.models.client import Client
 from datetime import datetime
 
 
-def create_order(db: Session, client_name, client_phone, notes):
+def create_order(db: Session, client_name, client_phone, notes, user_id):
 
     client = Client(
         name=client_name,
-        phone=client_phone
+        phone=client_phone,
+        user_id=user_id
     )
 
     db.add(client)
@@ -17,7 +18,8 @@ def create_order(db: Session, client_name, client_phone, notes):
 
     order = Order(
         client_id=client.id,
-        notes=notes
+        notes=notes,
+        user_id=user_id
     )
 
     db.add(order)
@@ -27,14 +29,17 @@ def create_order(db: Session, client_name, client_phone, notes):
     return order
 
 
-def get_orders(db: Session):
+def get_orders(db: Session, user_id):
 
-    return db.query(Order).all()
+    return db.query(Order).filter(Order.user_id == user_id, Order.deleted_at.is_(None)).all()
 
 
-def update_order_status(db: Session, order_id, status):
+def update_order_status(db: Session, order_id, status, user_id):
 
-    order = db.query(Order).filter(Order.id == order_id).first()
+    order = db.query(Order).filter(Order.id == order_id, Order.user_id == user_id).first()
+
+    if order is None:
+        return None
 
     order.status = status
 

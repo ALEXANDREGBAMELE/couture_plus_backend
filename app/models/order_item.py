@@ -1,7 +1,8 @@
-from sqlalchemy import Column, String, ForeignKey
+from sqlalchemy import Column, String, ForeignKey, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 import uuid
+from datetime import datetime
 
 class OrderItem(Base):
 
@@ -14,6 +15,10 @@ class OrderItem(Base):
     model_image = Column(String)
 
     fabric_image = Column(String)
+
+    status = Column(String(20), nullable=False, default="new")
+
+    delivery_date = Column(DateTime, nullable=True)
 
     order_id = Column(UUID(as_uuid=True),
                       ForeignKey("orders.id", ondelete="CASCADE"))

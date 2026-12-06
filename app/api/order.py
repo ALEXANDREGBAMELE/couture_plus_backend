@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.crud import order as crud
+from app.auth import get_current_user
+from app.models.user import User
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -11,18 +13,19 @@ def create_order(
         client_name: str,
         client_phone: str,
         notes: str,
+        user: User = Depends(get_current_user),
         db: Session = Depends(get_db)):
 
-    return crud.create_order(db, client_name, client_phone, notes)
+    return crud.create_order(db, client_name, client_phone, notes, user.id)
 
 
 @router.get("/")
-def get_orders(db: Session = Depends(get_db)):
+def get_orders(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    return crud.get_orders(db)
+    return crud.get_orders(db, user.id)
 
 
 @router.put("/{order_id}/status")
-def update_status(order_id: str, status: str, db: Session = Depends(get_db)):
+def update_status(order_id: str, status: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    return crud.update_order_status(db, order_id, status)
+    return crud.update_order_status(db, order_id, status, user.id)

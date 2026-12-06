@@ -1,23 +1,45 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+
+from app.api import auth, client, measurement, notification, order, sync
+from app.config import CORS_ORIGINS
+from app.auth import get_current_user
 from app.database import Base, engine
-from app.api import client, measurement, order
-from app.scheduler.scheduler import start_scheduler
-from app.models.order_item import OrderItem
+from app.models import finance_transaction, order_item, user, workshop
+from app.scheduler.scheduler import scheduler, start_scheduler
 
 
-Base.metadata.create_all(bind=engine)
-
-app = FastAPI(
-    title="Tailor API",
-    description="API gestion tailleur",
-    version="1.0"
-)
-
-@app.on_event("startup")
-def start():
-
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
     start_scheduler()
+    try:
+        yield
+    finally:
+        scheduler.shutdown()
 
-app.include_router(client.router)
-app.include_router(order.router)
-app.include_router(measurement.router)
+
+app = FastAPI(title="Atelier+ API", version="1.1", lifespan=lifespan)
+
+if CORS_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=CORS_ORIGINS,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+
+@app.get("/health")
+def health():
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
+app.include_router(auth.router)
+for router in (client.router, order.router, measurement.router, notification.router, sync.router):
+    app.include_router(router, dependencies=[Depends(get_current_user)])
