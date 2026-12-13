@@ -4,13 +4,13 @@ from threading import Event, Thread
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import inspect, text
+from sqlalchemy import text
 
 from app.api import admin, auth, client, measurement, notification, order, support, sync
 from app.config import CORS_ORIGINS, ENABLE_API_DOCS
 from app.auth import get_current_user
-from app.database import Base, engine
-from app.models import finance_transaction, order_item, support_ticket, user, workshop
+from app.database import engine
+from app.db_migrations import run_migrations
 from app.scheduler.scheduler import scheduler, start_scheduler
 
 logger = logging.getLogger("uvicorn.error")
@@ -19,15 +19,7 @@ database_ready = Event()
 
 def initialize_database():
     try:
-        with engine.begin() as connection:
-            Base.metadata.create_all(bind=connection)
-            user_columns = {column["name"] for column in inspect(connection).get_columns("users")}
-            if "role" not in user_columns:
-                connection.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(32) NOT NULL DEFAULT 'user'"))
-            # Numéro de l'atelier devenu facultatif (voir migrations/004_optional_workshop_phone.sql).
-            workshop_phone = next((column for column in inspect(connection).get_columns("workshops") if column["name"] == "phone"), None)
-            if workshop_phone and not workshop_phone["nullable"] and connection.dialect.name == "postgresql":
-                connection.execute(text("ALTER TABLE workshops ALTER COLUMN phone DROP NOT NULL"))
+        run_migrations()
         database_ready.set()
         logger.info("Database initialization completed")
     except Exception:

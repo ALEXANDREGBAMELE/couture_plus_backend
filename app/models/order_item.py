@@ -2,7 +2,6 @@ from sqlalchemy import Column, String, ForeignKey, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 import uuid
-from datetime import datetime
 
 class OrderItem(Base):
 
@@ -21,4 +20,4 @@ class OrderItem(Base):
     delivery_date = Column(DateTime, nullable=True)
 
     order_id = Column(UUID(as_uuid=True),
-                      ForeignKey("orders.id", ondelete="CASCADE"))
+                      ForeignKey("orders.id", ondelete="CASCADE"), index=True)

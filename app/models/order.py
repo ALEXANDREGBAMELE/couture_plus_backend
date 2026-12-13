@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, ForeignKey, Enum, DateTime, Boolean, Text
+from sqlalchemy import Column, ForeignKey, Enum, DateTime, Boolean, Text
 from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 from datetime import datetime

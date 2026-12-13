@@ -18,7 +18,8 @@ class Notification(Base):
     order_id = Column(
         UUID(as_uuid=True),
         ForeignKey("orders.id", ondelete="CASCADE"),
-        nullable=False
+        nullable=False,
+        index=True
     )
 
     title = Column(

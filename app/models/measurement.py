@@ -26,5 +26,6 @@ class Measurement(Base):
     order_item_id = Column(
         UUID(as_uuid=True),
         ForeignKey("order_items.id", ondelete="CASCADE"),
-        nullable=False
+        nullable=False,
+        index=True
     )

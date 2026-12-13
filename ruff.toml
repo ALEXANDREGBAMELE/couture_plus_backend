@@ -1,0 +1,6 @@
+target-version = "py312"
+line-length = 140
+
+[lint]
+# Erreurs réelles uniquement (imports inutilisés, noms inconnus, etc.).
+select = ["F"]

@@ -38,8 +38,37 @@ La synchronisation des commandes démarre à l'ouverture de l'application,
 au retour du réseau et au retour au premier plan, puis réessaie périodiquement.
 SQLite sur le téléphone reste utilisable hors ligne.
 
-La migration `migrations/001_order_sync.sql` s'applique aux bases PostgreSQL
-créées avec l'ancien schéma.
+## Migrations du schéma (Alembic)
+
+Le schéma est géré par Alembic (dossier `alembic/`). L'API applique les
+migrations au démarrage (`app/db_migrations.py`) ; `/ready` ne répond qu'une
+fois la base à jour. Une base créée avant Alembic est mise au niveau du schéma
+de départ (`0001_baseline`) puis marquée, sans perte de données. Les scripts du
+dossier `migrations/` sont historiques : ils servent uniquement à cette mise à
+niveau.
+
+Après avoir modifié un modèle :
+
+```bash
+alembic revision --autogenerate -m "description du changement"
+# relire le fichier créé dans alembic/versions/, puis :
+alembic upgrade head
+```
+
+Le test `tests/test_migrations.py` échoue si un modèle change sans migration.
+
+## Tests et CI
+
+```bash
+pip install -r requirements-dev.txt
+ruff check app tests alembic
+pytest -q                      # base SQLite temporaire
+TEST_DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/base_vide pytest -q
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) lance le lint et les tests sur
+SQLite et PostgreSQL 16, et construit l'image Docker, à chaque push sur `main`
+et pour chaque pull request.
 # Administration and user support
 
 Set `SUPERADMIN_EMAILS` in the deployment environment to a comma-separated list
