@@ -9,6 +9,8 @@ JWT_ISSUER = os.getenv("JWT_ISSUER", "atelier-plus-api")
 JWT_ACCESS_TOKEN_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_MINUTES", "10080"))
 GOOGLE_CLIENT_IDS = [value.strip() for value in os.getenv("GOOGLE_CLIENT_IDS", "").split(",") if value.strip()]
 SUPERADMIN_EMAILS = {value.strip().lower() for value in os.getenv("SUPERADMIN_EMAILS", "").split(",") if value.strip()}
+# Documentation interactive (/docs, /redoc, /openapi.json) : désactivée sauf si ENABLE_API_DOCS=true.
+ENABLE_API_DOCS = os.getenv("ENABLE_API_DOCS", "false").strip().lower() in {"1", "true", "yes"}
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "").split(",")

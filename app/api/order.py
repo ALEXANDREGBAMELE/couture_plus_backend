@@ -1,8 +1,11 @@
-from fastapi import APIRouter, Depends
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.crud import order as crud
 from app.auth import get_current_user
+from app.models.order import OrderStatusEnum
 from app.models.user import User
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -26,6 +29,8 @@ def get_orders(user: User = Depends(get_current_user), db: Session = Depends(get
 
 
 @router.put("/{order_id}/status")
-def update_status(order_id: str, status: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-
-    return crud.update_order_status(db, order_id, status, user.id)
+def update_status(order_id: UUID, status: OrderStatusEnum, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    order = crud.update_order_status(db, order_id, status, user.id)
+    if order is None:
+        raise HTTPException(404, "Commande introuvable.")
+    return order

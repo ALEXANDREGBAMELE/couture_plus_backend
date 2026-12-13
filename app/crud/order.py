@@ -36,13 +36,15 @@ def get_orders(db: Session, user_id):
 
 def update_order_status(db: Session, order_id, status, user_id):
 
-    order = db.query(Order).filter(Order.id == order_id, Order.user_id == user_id).first()
+    order = db.query(Order).filter(Order.id == order_id, Order.user_id == user_id, Order.deleted_at.is_(None)).first()
 
     if order is None:
         return None
 
     order.status = status
+    order.updated_at = datetime.utcnow()
 
     db.commit()
+    db.refresh(order)
 
     return order

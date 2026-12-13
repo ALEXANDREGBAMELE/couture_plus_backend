@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: atelierplus
       POSTGRES_USER: atelierplus
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?D?finissez POSTGRES_PASSWORD dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définissez POSTGRES_PASSWORD dans .env}
     ports:
       - "5432:5432"
     volumes:
@@ -22,7 +22,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg2://atelierplus:${POSTGRES_PASSWORD:?D?finissez POSTGRES_PASSWORD dans .env}@postgres:5432/atelierplus
+      DATABASE_URL: postgresql+psycopg2://atelierplus:${POSTGRES_PASSWORD:?Définissez POSTGRES_PASSWORD dans .env}@postgres:5432/atelierplus
     depends_on:
       postgres:
         condition: service_healthy

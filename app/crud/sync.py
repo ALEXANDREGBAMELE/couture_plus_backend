@@ -8,20 +8,45 @@ from app.models.order import Order
 from app.models.order_item import OrderItem
 
 
+class SyncConflict(Exception):
+    """Une entité du lot appartient déjà à un autre atelier."""
+
+
 def naive_utc(value):
     if isinstance(value, datetime) and value.tzinfo is not None:
         return value.astimezone(timezone.utc).replace(tzinfo=None)
     return value
 
 
+def _check_ownership(db: Session, orders, user_id):
+    """Refuse le lot si un id (commande, client, article, mesure) appartient à un autre compte.
+
+    Sans cette vérification, db.merge réécrirait l'entité d'un autre atelier
+    (par exemple en déplaçant son article dans la commande de l'appelant).
+    """
+    order_ids = {order.id for order in orders}
+    client_ids = {order.client.id for order in orders}
+    item_ids = {item.id for order in orders for item in order.orderItems}
+    measurement_ids = {m.id for order in orders for item in order.orderItems for m in item.measurements}
+
+    if order_ids and db.query(Order.id).filter(Order.id.in_(order_ids), Order.user_id.is_distinct_from(user_id)).first():
+        raise SyncConflict("Commande déjà associée à un autre atelier.")
+    if client_ids and db.query(Client.id).filter(Client.id.in_(client_ids), Client.user_id.is_distinct_from(user_id)).first():
+        raise SyncConflict("Client déjà associé à un autre atelier.")
+    if item_ids and db.query(OrderItem.id).join(Order, Order.id == OrderItem.order_id).filter(
+        OrderItem.id.in_(item_ids), Order.user_id.is_distinct_from(user_id),
+    ).first():
+        raise SyncConflict("Article déjà associé à un autre atelier.")
+    if measurement_ids and db.query(Measurement.id).join(OrderItem, OrderItem.id == Measurement.order_item_id).join(
+        Order, Order.id == OrderItem.order_id,
+    ).filter(Measurement.id.in_(measurement_ids), Order.user_id.is_distinct_from(user_id)).first():
+        raise SyncConflict("Mesure déjà associée à un autre atelier.")
+
+
 def sync_orders(db: Session, orders, user_id):
+    _check_ownership(db, orders, user_id)
+
     for order in orders:
-        existing_order = db.query(Order).filter(Order.id == order.id).first()
-        existing_client = db.query(Client).filter(Client.id == order.client.id).first()
-        if existing_order and existing_order.user_id != user_id:
-            raise ValueError("Commande d?j? associ?e ? un autre atelier.")
-        if existing_client and existing_client.user_id != user_id:
-            raise ValueError("Client d?j? associ? ? un autre atelier.")
         db.merge(Client(
             id=order.client.id,
             name=order.client.name,

@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
 
 from app.api import admin, auth, client, measurement, notification, order, support, sync
-from app.config import CORS_ORIGINS
+from app.config import CORS_ORIGINS, ENABLE_API_DOCS
 from app.auth import get_current_user
 from app.database import Base, engine
 from app.models import finance_transaction, order_item, support_ticket, user, workshop
@@ -44,7 +44,8 @@ async def lifespan(app: FastAPI):
         scheduler.shutdown()
 
 
-app = FastAPI(title="Atelier+ API", version="1.1", lifespan=lifespan)
+docs_options = {} if ENABLE_API_DOCS else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="Atelier+ API", version="1.1", lifespan=lifespan, **docs_options)
 
 if CORS_ORIGINS:
     app.add_middleware(
