@@ -106,3 +106,74 @@ def sync_orders(db: Session, orders, user_id):
 
     db.commit()
     return {"synced": len(orders)}
+
+
+def mark_orders_deleted(db: Session, order_ids, user_id) -> int:
+    """Marque comme supprimées les commandes du compte (les ids inconnus ou d'un autre compte sont ignorés)."""
+    if not order_ids:
+        return 0
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    count = db.query(Order).filter(
+        Order.id.in_(set(order_ids)),
+        Order.user_id == user_id,
+        Order.deleted_at.is_(None),
+    ).update({Order.deleted_at: now, Order.updated_at: now}, synchronize_session=False)
+    db.commit()
+    return count
+
+
+def _iso(value):
+    """Même format que Date.toISOString() côté application (UTC, millisecondes, suffixe Z)."""
+    if value is None:
+        return None
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value.strftime("%Y-%m-%dT%H:%M:%S.") + f"{value.microsecond // 1000:03d}Z"
+
+
+def export_orders(db: Session, user_id, limit: int, offset: int):
+    """Commandes non supprimées du compte, complètes, dans le format envoyé par l'application."""
+    rows = db.query(Order, Client).join(Client, Client.id == Order.client_id).filter(
+        Order.user_id == user_id,
+        Order.deleted_at.is_(None),
+    ).order_by(Order.order_date, Order.id).offset(offset).limit(limit + 1).all()
+    has_more = len(rows) > limit
+    rows = rows[:limit]
+    order_ids = [order.id for order, _ in rows]
+
+    items_by_order = {}
+    measurements_by_item = {}
+    if order_ids:
+        items = db.query(OrderItem).filter(OrderItem.order_id.in_(order_ids)).order_by(OrderItem.order_id).all()
+        item_ids = [item.id for item in items]
+        if item_ids:
+            for measurement in db.query(Measurement).filter(Measurement.order_item_id.in_(item_ids)).all():
+                measurements_by_item.setdefault(measurement.order_item_id, []).append({
+                    "id": str(measurement.id),
+                    "label": measurement.label,
+                    "value": measurement.value,
+                })
+        for item in items:
+            items_by_order.setdefault(item.order_id, []).append({
+                "id": str(item.id),
+                "clothType": item.cloth_type,
+                "status": item.status or "new",
+                "deliveryDate": _iso(item.delivery_date),
+                "measurements": measurements_by_item.get(item.id, []),
+            })
+
+    orders = [{
+        "id": str(order.id),
+        "orderDate": _iso(order.order_date),
+        "deliveryDate": _iso(order.delivery_date),
+        "notes": order.notes,
+        "status": order.status.value if hasattr(order.status, "value") else order.status,
+        "client": {
+            "id": str(client.id),
+            "name": client.name,
+            "phone": client.phone,
+            "email": client.email,
+        },
+        "orderItems": items_by_order.get(order.id, []),
+    } for order, client in rows]
+    return {"orders": orders, "next_offset": offset + limit if has_more else None}

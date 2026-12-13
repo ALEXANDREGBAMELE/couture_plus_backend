@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from uuid import UUID
 from typing import List, Optional
 from datetime import datetime
@@ -36,3 +36,6 @@ class OrderSyncCreate(BaseModel):
     status: OrderStatusEnum
     orderDate: datetime
     orderItems: List[OrderItemCreate]
+
+class OrderDeleteRequest(BaseModel):
+    ids: List[UUID] = Field(max_length=500)
