@@ -24,6 +24,10 @@ def initialize_database():
             user_columns = {column["name"] for column in inspect(connection).get_columns("users")}
             if "role" not in user_columns:
                 connection.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(32) NOT NULL DEFAULT 'user'"))
+            # Numéro de l'atelier devenu facultatif (voir migrations/004_optional_workshop_phone.sql).
+            workshop_phone = next((column for column in inspect(connection).get_columns("workshops") if column["name"] == "phone"), None)
+            if workshop_phone and not workshop_phone["nullable"] and connection.dialect.name == "postgresql":
+                connection.execute(text("ALTER TABLE workshops ALTER COLUMN phone DROP NOT NULL"))
         database_ready.set()
         logger.info("Database initialization completed")
     except Exception:
